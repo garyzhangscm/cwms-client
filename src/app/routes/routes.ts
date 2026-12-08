@@ -34,6 +34,7 @@ export const routes: Routes = [
       { path: 'inbound', loadChildren: () => import('./inbound/inbound.module').then((m) => m.InboundModule) },
       { path: 'inventory', loadChildren: () => import('./inventory/inventory.module').then((m) => m.InventoryModule) },
       { path: 'outbound', loadChildren: () => import('./outbound/outbound.module').then((m) => m.OutboundModule) },
+      { path: 'work-order/material-issue-records', loadComponent: () => import('./material-issue-records.component').then(m => m.MaterialIssueRecords), canActivate:[aclCanActivate], data:{guard:{role:['/work-order/work-order','admin','system-admin']},guard_url:'/exception/403'} },
       { path: 'work-order', loadChildren: () => import('./work-order/work-order.module').then((m) => m.WorkOrderModule) },
       { path: 'integration', loadChildren: () => import('./integration/integration.module').then((m) => m.IntegrationModule) },
       { path: 'qc', loadChildren: () => import('./qc/qc.module').then((m) => m.QcModule) },

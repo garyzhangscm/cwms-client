@@ -1,0 +1,44 @@
+<page-header title="Material Issue Records"></page-header>
+<form class="box filters" (ngSubmit)="run()">
+  <label>Issue date from<input type="date" name="start" [(ngModel)]="start"></label>
+  <label>Through<input type="date" name="end" [(ngModel)]="end"></label>
+  <label>Work order<input name="wo" placeholder="Work order number" [(ngModel)]="wo"></label>
+  <label>Finished Goods<input name="finishedGood" placeholder="Finished item number or name" [(ngModel)]="finishedGood"></label>
+  <label>Material<input name="material" placeholder="Material number" [(ngModel)]="item"></label>
+  <button class="primary" type="submit" [disabled]="busy">Search</button>
+</form>
+<p class="muted" *ngIf="!result && !busy && !error">Choose filters and select Search. Leave both dates blank to search today.</p>
+<p role="status" *ngIf="busy">Loading material movements…</p><p role="alert" *ngIf="error">{{error}}</p>
+<ng-container *ngIf="result as r">
+  <section class="overview">
+    <div class="box counts"><h2>Activity summary</h2><div class="metrics">
+      <div><strong>{{r.orders | number}}</strong><span>Work orders</span></div>
+      <div><strong>{{r.items | number}}</strong><span>Materials</span></div>
+      <div><strong>{{r.rows.length | number}}</strong><span>Movements</span></div>
+    </div></div>
+    <div class="box balances"><h2>Quantity summary</h2><table aria-label="Quantity summary"><thead><tr><th>Unit</th><th>Issued</th><th>Returned</th><th>Net issued</th></tr></thead>
+      <tbody><tr *ngFor="let b of balances"><td>{{b.unit}}</td><td>{{b.issued | number}}</td><td>{{b.returned | number}}</td><td class="net">{{b.net | number}}</td></tr></tbody>
+    </table><p *ngIf="!balances.length">No quantities to total.</p><p *ngIf="missingUnits">{{missingUnits}} movements with unspecified units are excluded from totals.</p></div>
+  </section>
+  <section><header class="bar"><h2>By work order</h2><span>{{r.start}} – {{r.end}} · {{r.zone}}</span></header>
+    <p class="box empty" *ngIf="!groups.length">No material movements match these filters.</p>
+    <article class="box order" *ngFor="let o of groups | slice:(page-1)*20:page*20">
+      <button class="order-head" (click)="o.open=!o.open" [attr.aria-expanded]="o.open">
+        <span class="arrow" aria-hidden="true">{{o.open?'▾':'▸'}}</span><strong>{{o.wo || 'Unlinked returns'}}</strong>
+        <span>Finished Goods: <b>{{o.finishedGood || '—'}}</b><ng-container *ngIf="o.finishedName && o.finishedName !== o.finishedGood"> · {{o.finishedName}}</ng-container></span>
+        <span class="muted">{{o.count | number}} {{o.count===1?'movement':'movements'}}</span>
+        <span class="order-net"><span *ngFor="let b of o.balances">Net {{b.net | number}} {{b.unit}}</span></span>
+      </button>
+      <div class="scroll" *ngIf="o.open"><table class="materials" aria-label="Materials by work order">
+        <thead><tr><th>Material</th><th>Issued</th><th>Returned</th><th>Net issued</th><th>Unit</th></tr></thead>
+        <tbody><ng-container *ngFor="let m of o.materials"><tr>
+          <td><button class="material" (click)="m.open=!m.open" [attr.aria-expanded]="m.open"><span aria-hidden="true">{{m.open?'▾':'▸'}}</span><span><b>{{m.item}}</b><small>{{m.description}}</small></span></button></td>
+          <td>{{m.unit?(m.balance.issued | number):'—'}}</td><td>{{m.unit?(m.balance.returned | number):'—'}}</td><td class="net">{{m.unit?(m.balance.net | number):'—'}}</td><td>{{m.unit || 'Unspecified'}}</td>
+        </tr><tr *ngIf="m.open"><td colspan="5" class="detail"><table aria-label="Material movements"><thead><tr><th>Posted date and time</th><th>LPN</th><th>Movement</th><th>Qty</th></tr></thead>
+          <tbody><tr *ngFor="let row of m.rows | slice:0:m.limit"><td>{{row.posted}}</td><td>{{row.lpn || '—'}}</td><td><span class="tag" [class.return]="row.qty<0">{{row.kind}}</span></td><td>{{row.qty | number}}</td></tr></tbody>
+        </table><button *ngIf="m.rows.length>m.limit" (click)="m.limit=m.limit+50">Show more movements</button></td></tr></ng-container></tbody>
+      </table></div>
+    </article>
+    <footer *ngIf="groups.length>20"><button (click)="page=page-1" [disabled]="page===1">Previous</button> Page {{page}} <button (click)="page=page+1" [disabled]="page*20>=groups.length">Next</button></footer>
+  </section>
+</ng-container>

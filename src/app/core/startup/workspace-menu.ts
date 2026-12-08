@@ -66,6 +66,8 @@ function organizeProduction(entry: Menu): Menu {
   }
   const remaining = items.filter(item => !used.has(item));
   if (remaining.length) children.push({ text: 'Other Production Tools', i18n: 'workspace.section.other-production-tools', children: remaining });
+  const workOrders = items.find(item => item.link === '/work-order/work-order' && !item.hide && !item.disabled);
+  if (workOrders) children.push({text:'Report', children:[{...workOrders, text:'Material Issue Records', i18n:undefined, link:'/work-order/material-issue-records',children:undefined}]});
   return { ...entry, children };
 }
 

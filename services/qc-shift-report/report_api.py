@@ -86,7 +86,7 @@ def authorize(header, company_id, warehouse_id, permission='/qc/result'):
                 return True
         return False
     if not admin and not permits(info.get('menu') or []):
-        raise ReportError(403, 'QC result permission required' if permission=='/qc/result' else 'Outbound menu access required')
+        raise ReportError(403, {'/qc/result':'QC result permission required','/work-order/work-order':'Work order access required'}.get(permission,'Outbound menu access required'))
     # Same login, company and warehouse are required when exporting a saved snapshot.
     return hashlib.sha256(f'{header}|{company_id}|{warehouse_id}'.encode()).hexdigest()
 
@@ -365,6 +365,12 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(200, dict(result=0, data={'service': 'qc-shift-report', 'readOnly': True}))
             return
         try:
+            if method == 'GET' and path.path == '/qc-shift-report/material-issues':
+                import sys
+                from material_issues import handle
+                result = handle(sys.modules[__name__], self, parse_qs(path.query, keep_blank_values=True))
+                self.respond(200, dict(result=0, data=result))
+                return
             if method == 'GET' and path.path in ('/qc-shift-report/customer-shipments','/qc-shift-report/customer-shipments/customers'):
                 import sys
                 from customer_shipments import handle
