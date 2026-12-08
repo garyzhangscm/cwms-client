@@ -43,6 +43,12 @@ const productionSections = [
   { text: 'Configuration', i18n: 'workspace.section.configuration', routes: ['work-order-configuration', 'qc-rule-configuration', 'silo-configuration', 'light-mes-configuration'] }
 ];
 
+function withMaterialReport(entry: Menu, children: Menu[]): Menu {
+  if (entry.hide || entry.disabled || children.some(group => group.children?.some(item => item.link === '/work-order/material-issue-records'))) return {...entry, children};
+  const report = {text:'Material Issue Records', link:'/work-order/material-issue-records'};
+  return {...entry, children:[...children, {text:'Report', children:[report]}]};
+}
+
 function organizeProduction(entry: Menu): Menu {
   const source = entry.children ?? [];
   const settings = source.find(item => item.link === '/work-order/production-line');
@@ -51,7 +57,7 @@ function organizeProduction(entry: Menu): Menu {
         link: '/work-order/production-line-assignments', children: undefined }]
     : source;
   // Avoid nesting the same categories again when a processed menu is supplied.
-  if (!items.length || items.every(item => item.children && !item.link)) return entry;
+  if (!items.length || items.every(item => item.children && !item.link)) return withMaterialReport(entry, items);
   const used = new Set<Menu>();
   const children: Menu[] = [];
   for (const section of productionSections) {
@@ -66,9 +72,7 @@ function organizeProduction(entry: Menu): Menu {
   }
   const remaining = items.filter(item => !used.has(item));
   if (remaining.length) children.push({ text: 'Other Production Tools', i18n: 'workspace.section.other-production-tools', children: remaining });
-  const workOrders = items.find(item => item.link === '/work-order/work-order' && !item.hide && !item.disabled);
-  if (workOrders) children.push({text:'Report', children:[{...workOrders, text:'Material Issue Records', i18n:undefined, link:'/work-order/material-issue-records',children:undefined}]});
-  return { ...entry, children };
+  return withMaterialReport(entry, children);
 }
 
 const outboundSections = [
@@ -79,9 +83,9 @@ const outboundSections = [
   { text: "Activity & History", i18n: "workspace.section.activity-history", routes: ["order-activity", "allocation-transaction-history"] },
   { text: "Configuration", i18n: "workspace.section.configuration", routes: ["allocation-configuration", "allocation-configuration/maintenance", "pick-configuration", "list-pick-configuration", "list-pick-configuration/maintenance", "pick-confirm-strategy", "pick-confirm-strategy/maintenance", "cartonization-configuration", "cartonization-configuration/maintenance", "cartonization-configuration/confirm", "outbound-configuration", "hualei-configuration"] }
 ];
-export function hasVisibleOutbound(entries: Menu[]): boolean {
+export function hasVisibleModule(entries: Menu[], key: string): boolean {
   return entries.some(entry => !entry.hide && !entry.disabled &&
-    (entry.i18n === 'menu.main.outbound' || hasVisibleOutbound(entry.children ?? [])));
+    (entry.i18n === key || hasVisibleModule(entry.children ?? [], key)));
 }
 
 function withShipmentReport(entry: Menu, groups: Menu[]): Menu {

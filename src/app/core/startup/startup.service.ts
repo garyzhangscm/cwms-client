@@ -5,7 +5,7 @@ import { DA_SERVICE_TOKEN } from '@delon/auth';
 import { ALAIN_I18N_TOKEN, Menu, MenuService, SettingsService, TitleService } from '@delon/theme';
 import { ACLService } from '@delon/acl';
 import { APP_NAME } from '../app-brand';
-import { hasVisibleOutbound, organizeWorkspaceMenu } from './workspace-menu';
+import { hasVisibleModule, organizeWorkspaceMenu } from './workspace-menu';
 import { I18NService } from '../i18n/i18n.service';
 import { Observable, zip, of, catchError, map } from 'rxjs';
 import type { NzSafeAny } from 'ng-zorro-antd/core/types';
@@ -245,7 +245,8 @@ export class StartupService {
             addImportExceptions(res.menu);
             this.menuService.add(organizeWorkspaceMenu(res.menu));
             this.setupMenuBasedACL(res.menu);
-            if (hasVisibleOutbound(res.menu)) this.aclService.attachRole(['outbound-shipment-report']);
+            if (hasVisibleModule(res.menu, 'menu.main.work-order')) this.aclService.attachRole(['production-material-report']);
+            if (hasVisibleModule(res.menu, 'menu.main.outbound')) this.aclService.attachRole(['outbound-shipment-report']);
 
             // setup the admin role
             this.userService.getCurrentUser().then(

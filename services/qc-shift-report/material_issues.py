@@ -56,7 +56,7 @@ def handle(api,handler,params):
         raise api.ReportError(400,'Invalid report filters')
     def arg(k): return params.get(k,[''])[0].strip()
     company=api.positive(arg('companyId'));warehouse=api.positive(arg('warehouseId'))
-    api.authorize(handler.headers.get('Authorization'),company,warehouse,permission='/work-order/work-order')
+    api.authorize(handler.headers.get('Authorization'),company,warehouse,permission='menu.main.work-order')
     with api.database() as cursor:
         zone=api.load_warehouse_timezone(cursor,company,warehouse)
         today=datetime.now(ZoneInfo(zone)).date().isoformat()

@@ -80,13 +80,13 @@ def authorize(header, company_id, warehouse_id, permission='/qc/result'):
         for entry in entries:
             if entry.get('hide') or entry.get('disabled'):
                 continue
-            if permission == 'menu.main.outbound' and entry.get('i18n') == permission:
+            if permission in ('menu.main.outbound','menu.main.work-order') and entry.get('i18n') == permission:
                 return True
-            if (permission != 'menu.main.outbound' and entry.get('link') == permission) or permits(entry.get('children') or []):
+            if (permission not in ('menu.main.outbound','menu.main.work-order') and entry.get('link') == permission) or permits(entry.get('children') or []):
                 return True
         return False
     if not admin and not permits(info.get('menu') or []):
-        raise ReportError(403, {'/qc/result':'QC result permission required','/work-order/work-order':'Work order access required'}.get(permission,'Outbound menu access required'))
+        raise ReportError(403, {'/qc/result':'QC result permission required','menu.main.work-order':'Production menu access required'}.get(permission,'Outbound menu access required'))
     # Same login, company and warehouse are required when exporting a saved snapshot.
     return hashlib.sha256(f'{header}|{company_id}|{warehouse_id}'.encode()).hexdigest()
 
