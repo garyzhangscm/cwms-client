@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>if(window.top===window.self)location.replace("/#/outbound/customer-shipments");</script><title>Customer Shipments · MES</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f0f3f8;color:#182235;font:14px/1.45 system-ui,sans-serif}
+main{padding:10px 14px 20px}
+h1{margin:0 0 12px;font-size:24px;line-height:1.25;letter-spacing:-.025em}
+form,section{background:#fff;border:1px solid #d8e1eb;border-radius:10px;box-shadow:0 2px 6px #14253b08}
+form{display:flex;align-items:end;flex-wrap:wrap;gap:12px;padding:14px 16px}
+label{display:grid;gap:4px;font-size:12px;font-weight:600;color:#435269}
+input,button{font:400 14px/1.4 system-ui,sans-serif;color:#17263b;border:1px solid #bac7d6;border-radius:6px;background:white;height:36px;padding:6px 10px}
+input{width:150px;min-width:0}#customer{width:clamp(195px,22vw,320px)}input:focus-visible,button:focus-visible{outline:2px solid #2867dc;outline-offset:2px}
+button{cursor:pointer;font-weight:600}button:hover{background:#f3f6fa}button.primary{background:#285fc9;border-color:#285fc9;color:white;padding-inline:19px}button.primary:hover{background:#1c4fae}button:disabled{opacity:.55;cursor:default}
+small{align-self:end;line-height:36px;color:#57677b;font-size:12px}
+section{margin-top:12px;overflow:hidden}header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+#metrics{font-weight:650;font-size:16px;font-variant-numeric:tabular-nums}.table{overflow:auto}table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:9px 16px;border-top:1px solid #e2e8f0;white-space:nowrap}th{background:#f4f7fb;color:#42536a;font-size:12px}td{font-variant-numeric:tabular-nums}tbody tr:hover{background:#f8faff}td:last-child,th:last-child{text-align:right}#status{color:#485971;margin:10px 0}#status:empty{display:none}
+@media(max-width:650px){main{padding:8px}form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}form label:first-child{grid-column:1/-1}input,#customer{width:100%}small{line-height:1.4;align-self:center}th,td{padding:8px 10px}}
+</style></head><body><main aria-label="Customer Shipments">
+<form id="filters"><label>Customer<input list="names" id="customer" placeholder="Search by customer" required autocomplete="off"><datalist id="names"></datalist></label><label>Actual ship date from<input id="start" type="date" required></label><label>Through<input id="end" type="date" required></label><button class="primary" id="search" disabled>Search</button><small id="zone"></small></form>
+<p role="status" id="status">Loading customers…</p><section id="result" hidden><header><span id="metrics"></span><button id="download">Export Excel</button></header><div class="table"><table><thead><tr><th>Ship Date</th><th>Sales Order</th><th>Customer PO</th><th>Item Number</th><th>Qty</th></tr></thead><tbody></tbody></table></div></section>
+<script type="module">
+const el=id=>document.getElementById(id);
+const stored=key=>JSON.parse(localStorage.getItem(key)||'null');
+const customers=new Map();
+let report, request;
+function reset(){request?.abort();report=null;el('result').hidden=true;el('status').textContent='';}
+function scope(){return {companyId:JSON.parse(stored('current_company')?.data||'null')?.id,warehouseId:stored('current_warehouse')?.id};}
+const opened=scope();
+async function get(path,params,signal){
+ const token=stored('_token')?.token;
+ if(!token||!opened.companyId||!opened.warehouseId||JSON.stringify(scope())!==JSON.stringify(opened))throw Error('Open this report from your signed-in warehouse.');
+ const res=await fetch('/api/qc-shift-report/customer-shipments'+path+'?'+new URLSearchParams({...opened,...params}),{headers:{Authorization:'Bearer '+token},signal,cache:'no-store'});
+ const data=await res.json();if(!res.ok||data.result!==0)throw Error(data.message||'Unable to load customer shipments.');return data.data;
+}
+async function init(){
+ const data=await get('/customers',{});
+ const counts=new Map();for(const c of data.customers)counts.set(c.name,(counts.get(c.name)||0)+1);
+ for(const c of data.customers){let label=counts.get(c.name)>1?c.name+' (#'+c.id+')':c.name;customers.set(label,c.id);el('names').append(new Option(label,label));}
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:data.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ el('start').value=today.slice(0,8)+'01';el('end').value=today;el('zone').textContent=data.timezone;el('search').disabled=false;el('status').textContent='';
+}
+el('filters').oninput=reset;
+el('filters').onsubmit=async event=>{
+ event.preventDefault();reset();const id=customers.get(el('customer').value);
+ if(id===undefined||el('start').value>el('end').value){el('status').textContent=id===undefined?'Select a customer from the list.':'The end date must be on or after the start date.';return;}
+ const active=new AbortController();request=active;el('status').textContent='Loading shipments…';
+ try{const data=await get('',{customer:id,from:el('start').value,to:el('end').value},active.signal);if(active.signal.aborted)return;
+ report=data;const body=document.querySelector('tbody');body.replaceChildren();for(const row of data.rows){const tr=body.insertRow();row.filter((_,i)=>i!==4).forEach(value=>tr.insertCell().textContent=value===''?'—':String(value));}
+ el('metrics').textContent=data.itemCount.toLocaleString()+' distinct items · '+data.qty.toLocaleString()+' pieces shipped';el('result').hidden=false;el('status').textContent=data.rows.length?'':'No shipments for this customer in this date range.';
+ }catch(e){if(!active.signal.aborted)el('status').textContent=e.message;}
+};
+el('download').onclick=()=>{
+ if(!report)return;const bytes=Uint8Array.from(atob(report.xlsx),x=>x.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+ const a=document.createElement('a');a.href=url;a.download='Customer Shipments '+el('start').value+' to '+el('end').value+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+};
+window.addEventListener('storage',event=>{if(['_token','current_company','current_warehouse'].includes(event.key)||event.key===null){reset();location.reload();}});
+init().catch(e=>el('status').textContent=e.message);
+</script></main></body></html>

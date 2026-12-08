@@ -38,7 +38,7 @@ def positive(value):
     return int(value)
 
 
-def authorize(header, company_id, warehouse_id):
+def authorize(header, company_id, warehouse_id, permission='/qc/result'):
     import requests
     if not header or not header.startswith('Bearer ') or len(header) > 10000:
         raise ReportError(401, 'Sign in to MES')
@@ -80,11 +80,13 @@ def authorize(header, company_id, warehouse_id):
         for entry in entries:
             if entry.get('hide') or entry.get('disabled'):
                 continue
-            if entry.get('link') == '/qc/result' or permits(entry.get('children') or []):
+            if permission == 'menu.main.outbound' and entry.get('i18n') == permission:
+                return True
+            if (permission != 'menu.main.outbound' and entry.get('link') == permission) or permits(entry.get('children') or []):
                 return True
         return False
     if not admin and not permits(info.get('menu') or []):
-        raise ReportError(403, 'QC result permission required')
+        raise ReportError(403, 'QC result permission required' if permission=='/qc/result' else 'Outbound menu access required')
     # Same login, company and warehouse are required when exporting a saved snapshot.
     return hashlib.sha256(f'{header}|{company_id}|{warehouse_id}'.encode()).hexdigest()
 
@@ -363,6 +365,12 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(200, dict(result=0, data={'service': 'qc-shift-report', 'readOnly': True}))
             return
         try:
+            if method == 'GET' and path.path in ('/qc-shift-report/customer-shipments','/qc-shift-report/customer-shipments/customers'):
+                import sys
+                from customer_shipments import handle
+                result = handle(self,path.path,parse_qs(path.query,keep_blank_values=True),sys.modules[__name__])
+                self.respond(200, dict(result=0, data=result))
+                return
             if method == 'GET' and path.path in ('/qc-shift-report/report', '/qc-shift-report/shifts'):
                 values = parse_qs(path.query, keep_blank_values=True)
                 expected = {'companyId', 'warehouseId'} if path.path.endswith('/shifts') else {'companyId', 'warehouseId', 'date', 'shift'}

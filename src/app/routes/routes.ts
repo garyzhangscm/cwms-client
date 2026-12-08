@@ -24,6 +24,7 @@ export const routes: Routes = [
           { path: 'settings', loadComponent: () => import('./account/account.component').then(m => m.AccountSettingsComponent) }
         ]
       },
+      { path: 'outbound/customer-shipments', loadComponent: () => import('./warehouse-report/customer-shipments.component').then(m => m.CustomerShipmentReport), canActivate: [aclCanActivate], data: {guard: {role: ['outbound-shipment-report','admin','system-admin']}, guard_url: '/exception/403'} },
       { path: 'warehouse-report/user-activity', loadComponent: () => import('./warehouse-report/user-activity.component').then(m => m.UserActivityComponent), canActivate: [aclCanActivate], data: {guard: {role: ['/inventory/inventory-activity','admin','system-admin']}, guard_url: '/exception/403'} },
       { path: 'warehouse-layout', loadChildren: () => import('./warehouse-layout/warehouse-layout.module').then((m) => m.WarehouseLayoutModule) },
       { path: 'util', loadChildren: () => import('./util/util.module').then((m) => m.UtilModule) },

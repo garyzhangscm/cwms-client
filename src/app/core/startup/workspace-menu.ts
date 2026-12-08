@@ -77,10 +77,23 @@ const outboundSections = [
   { text: "Activity & History", i18n: "workspace.section.activity-history", routes: ["order-activity", "allocation-transaction-history"] },
   { text: "Configuration", i18n: "workspace.section.configuration", routes: ["allocation-configuration", "allocation-configuration/maintenance", "pick-configuration", "list-pick-configuration", "list-pick-configuration/maintenance", "pick-confirm-strategy", "pick-confirm-strategy/maintenance", "cartonization-configuration", "cartonization-configuration/maintenance", "cartonization-configuration/confirm", "outbound-configuration", "hualei-configuration"] }
 ];
+export function hasVisibleOutbound(entries: Menu[]): boolean {
+  return entries.some(entry => !entry.hide && !entry.disabled &&
+    (entry.i18n === 'menu.main.outbound' || hasVisibleOutbound(entry.children ?? [])));
+}
+
+function withShipmentReport(entry: Menu, groups: Menu[]): Menu {
+  if (entry.hide || entry.disabled || groups.some(group => group.children?.some(item => item.link === '/outbound/customer-shipments'))) return entry;
+  const children = [...groups];
+  const index = children.findIndex(group => group.i18n === 'workspace.section.configuration');
+  children.splice(index < 0 ? children.length : index + 1, 0, {text: 'Report', children: [{text: 'Customer Shipments', link: '/outbound/customer-shipments'}]});
+  return {...entry, children};
+}
+
 function organizeOutbound(entry: Menu): Menu {
   const items = entry.children ?? [];
   if (!items.length || items.every((item) => item.children && !item.link))
-    return entry;
+    return withShipmentReport(entry, items);
   const used = new Set<Menu>();
   const children: Menu[] = [];
   for (const section of outboundSections) {
@@ -97,7 +110,7 @@ function organizeOutbound(entry: Menu): Menu {
   const remaining = items.filter((item) => !used.has(item));
   if (remaining.length)
     children.push({ text: "Other Outbound Tools", i18n: "workspace.section.other-outbound-tools", children: remaining });
-  return { ...entry, children };
+  return withShipmentReport(entry, children);
 }
 /** Reorganize the supplied menu while preserving the supplied module permissions. */
 export function organizeWorkspaceMenu(menu: Menu[]): Menu[] {
