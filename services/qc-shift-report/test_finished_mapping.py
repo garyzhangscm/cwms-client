@@ -11,7 +11,7 @@ class MappingTests(unittest.TestCase):
    def fetchall(self):
     if 'SELECT w.company_id' in self.sql:return [{'company_id':1,'time_zone':'UTC'}]
     if 'production_shift_schedule_id id' in self.sql:return [{'id':1,'start':'06:00:00','end':'18:00:00','nextDay':False}]
-    if 'SELECT DISTINCT q.qc_inspection_request_id' in self.sql:return [{'warehouseId':1,'timestamp':datetime(2026,10,19,12),'status':'PASS','lpn':'L1','workOrderId':10},{'warehouseId':1,'timestamp':datetime(2026,10,19,12,30),'status':'PASS','lpn':'L1','workOrderId':10}]+list(extra)
+    if 'SELECT DISTINCT q.qc_inspection_request_id' in self.sql:return [{'warehouseId':1,'qcRequestId':1,'number':'QC1','username':'A','timestamp':datetime(2026,10,19,12),'status':'PASS','lpn':'L1','workOrderId':10},{'warehouseId':1,'qcRequestId':2,'number':'QC2','username':'B','timestamp':datetime(2026,10,19,12,30),'status':'PASS','lpn':'L1','workOrderId':10}]+list(extra)
     if 'producedTime' in self.sql:return mappings
     return []
   @contextmanager
@@ -22,6 +22,8 @@ class MappingTests(unittest.TestCase):
  def test_reinspection_dedup_and_original_wo_and_qc_cutoff(self):
   r=self.run_report([self.mapping(),self.mapping(11,11,'WRONG-WO','M2'),self.mapping(10,13,'FUTURE','M3')])
   self.assertEqual(r['totals']['finishedGoods'],1);self.assertEqual(r['rows'][0]['product'],'P1');self.assertEqual(r['rows'][0]['machine'],'M1')
+  details=r['rows'][0]['finishedGoodsDetails']
+  self.assertEqual([(d['lpn'], d['number'], d['displayName']) for d in details], [('L1', 'QC2', 'B')])
  def test_missing_mapping_rejects_partial_report(self):
   with self.assertRaises(ReportError):self.run_report([])
  def test_conflicting_original_machines_reject_partial_report(self):

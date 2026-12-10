@@ -95,7 +95,7 @@ def inspector_username(value):
     return None if value.casefold() in {'cwms-user', 'anonymous', 'anonymoususer'} else value
 
 
-def attach_inspection_details(report, samples, inline, users):
+def attach_inspection_details(report, samples, inline, users, finished=()):
     """Attach the exact counted records; registration is distinct from inspection."""
     groups = {(r['product'], r['machine']): r for r in report['rows']}
     start, end = as_utc(report['startTime']), as_utc(report['endTime'])
@@ -127,6 +127,32 @@ def attach_inspection_details(report, samples, inline, users):
             details.sort(key=lambda r: (r['timestamp'], r['id']))
             if len(details) != row[field]:
                 raise ValueError('Inspection details do not reconcile with count')
+    # Finished Goods counts unique pallets. Attribute each pallet to its latest
+    # completed inspection in this reporting window, with request ID as a tie breaker.
+    latest = {}
+    for record in finished:
+        if record['warehouseId'] != report['warehouseId']:
+            raise ValueError('Finished inspection warehouse mismatch')
+        when = as_utc(record['timestamp'])
+        if not start <= when < end or record['status'] not in ('PASS', 'FAIL'):
+            continue
+        key = record['lpn']
+        order = (when, int(record['qcRequestId']))
+        if key not in latest or order > latest[key][0]:
+            latest[key] = (order, record)
+    for row in groups.values():
+        row['finishedGoodsDetails'] = []
+    for lpn, ((when, request_id), record) in sorted(latest.items()):
+        username = inspector_username(record.get('username'))
+        person = users.get(username.casefold()) if username else None
+        groups[(record['product'], record['machine'])]['finishedGoodsDetails'].append(dict(
+            id=f'pallet:{request_id}:{lpn}', number=record['number'], lpn=lpn,
+            timestamp=when.isoformat(), username=username, displayName=person or username,
+            result=record['status'], workOrderNumber=record.get('workOrderNumber') or ''))
+    for row in groups.values():
+        row['finishedGoodsDetails'].sort(key=lambda entry: (entry['timestamp'], entry['lpn']))
+        if len(row['finishedGoodsDetails']) != row['finishedGoods']:
+            raise ValueError('Finished inspection details do not reconcile with pallet count')
     return report
 
 

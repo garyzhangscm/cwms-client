@@ -250,7 +250,7 @@ def query_report(company_id, warehouse_id, day=None, shift=None, *, start_local=
             WHERE t.warehouse_id=%(warehouse)s AND t.created_time >= %(start)s AND t.created_time < %(end)s
               AND p.quantity > COALESCE((SELECT SUM(r.quantity) FROM work_order_reversed_production_inventory r
                 WHERE r.work_order_produce_transaction_id=t.work_order_produce_transaction_id AND r.lpn=p.lpn),0)''')
-        finished = load('''SELECT DISTINCT q.qc_inspection_request_id qcRequestId,link.inventory_id inventoryId,
+        finished = load('''SELECT DISTINCT q.qc_inspection_request_id qcRequestId,q.number,q.qc_username username,link.inventory_id inventoryId,
             q.warehouse_id warehouseId,q.qc_time timestamp,
             q.qc_inspection_result status, inv.lpn,
             COALESCE(q.work_order_id,inv.work_order_id) workOrderId
@@ -306,7 +306,7 @@ def query_report(company_id, warehouse_id, day=None, shift=None, *, start_local=
             samples, inline, legacy, produced, finished = [
                 [row for row in rows if row.get('itemFamilyId') in families]
                 for rows in (samples, inline, legacy, produced, finished)]
-        people = sorted({name.casefold() for r in samples + inline + legacy
+        people = sorted({name.casefold() for r in samples + inline + legacy + finished
                          if (name := inspector_username(r.get('username')))})
         users, ambiguous = {}, set()
         for offset in range(0, len(people), 500):
@@ -331,7 +331,7 @@ def query_report(company_id, warehouse_id, day=None, shift=None, *, start_local=
         if excluded_receiving:
             report['warnings'].append(f'{len(excluded_receiving)} historical receiving inspection(s) excluded from production finished-goods totals.')
             report['excludedReceivingInspections'] = len(excluded_receiving)
-        return attach_inspection_details(report, samples, inline + legacy, users)
+        return attach_inspection_details(report, samples, inline + legacy, users, finished)
 
 
 class Handler(BaseHTTPRequestHandler):

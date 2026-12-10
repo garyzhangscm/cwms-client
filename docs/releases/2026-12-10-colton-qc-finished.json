@@ -1,0 +1,30 @@
+{
+  "site": "Colton",
+  "date": "2026-12-10",
+  "feature": "QC Shift Report Finished Goods drill-down",
+  "sourceBase": "ab205f6",
+  "deployments": {
+    "qc-shift-report": {
+      "image": "docker.io/brianwang1912/mes-qc-shift-report:V1.65@sha256:f0d05251e615ebe5591b12ff1e3a62f174b0bc706b338ffdd46bf28d07f86e12",
+      "previousRevision": "11"
+    },
+    "webclient": {
+      "image": "docker.io/brianwang1912/cwms-client:V19.1.65@sha256:d69470875ccfd5eea656cc673404637d3c71919d6d4fd26958c237a98394f48c",
+      "previousRevision": "94"
+    }
+  },
+  "assets": {
+    "colton-qc-finished-b3163ba4095b.js": "b3163ba4095b02968273cf519a9d4985cd169ca1a545231769ed18049245e565",
+    "index.html": "93d6989328ad24468a2c7a43e87d0344d4707f613abb5237795123129b3b60ca",
+    "main-colton-fg-451fb854660c.js": "451fb854660cf1897db223a7185f9528b647cf81a4c85b7801bdbdff70e1fc1a",
+    "report_api.py": "989071bee779506d725c3d9ccd4a545fd5e697b3ced4f4f83d180017e250597a",
+    "report_core.py": "b629036a62a7d067ca8794152000a863b29747c92bc5c104688e234c9342de7b"
+  },
+  "validation": [
+    "54 backend tests",
+    "QC component regression",
+    "Source preservation check including the existing LPN reprint changes from ab205f6",
+    "Read-only 2026-12-10 Pacific 06:00\u201318:00 preflight: 1 counted LPN and 1 finished detail."
+  ],
+  "rollout": "Deploy report backend before web assets. Previous Kubernetes revisions retain prior ConfigMap references."
+}

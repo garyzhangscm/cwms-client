@@ -11,7 +11,7 @@ export function validateShiftConfiguration(value: QcShiftConfiguration, warehous
 }
 
 export interface QcShiftInspection {
-  id: string; number: string; timestamp: string;
+  id: string; number: string; lpn?: string; timestamp: string;
   username: string | null; displayName: string | null;
   result: 'REGISTERED' | 'PASS' | 'FAIL'; workOrderNumber: string;
 }
@@ -22,6 +22,7 @@ export interface QcShiftRow {
   inline: number;
   finishedGoods: number;
   firstSampleDetails: QcShiftInspection[];
+  finishedGoodsDetails: QcShiftInspection[];
   inlineDetails: QcShiftInspection[];
 }
 
@@ -87,7 +88,7 @@ export function validateShiftReport(value: QcShiftReport, warehouseId: number, d
   }
   const identities = new Set<string>();
   for (const row of value.rows) {
-    for (const field of ['firstSample', 'inline'] as const) {
+    for (const field of ['firstSample', 'inline', 'finishedGoods'] as const) {
       const details = row[`${field}Details`];
       if (!Array.isArray(details) || details.length !== row[field]) throw new Error('Missing inspection details');
       for (const entry of details) {

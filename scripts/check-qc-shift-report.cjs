@@ -13,7 +13,7 @@ function load(file, require) {
 const model = load('src/app/routes/qc/shift-report/shift-report.model.ts', () => {throw Error('unexpected import');});
 const sample = () => ({snapshotId: 'saved-result', warehouseId: 1, date: '2026-10-18', shift: '2', schedule: {id: '2',start: '04:00:00',end: '16:00:00',nextDay: false},
   timezone: 'America/Chicago', startTime: '2026-10-18T11:00:00Z', endTime: '2026-10-18T23:00:00Z',
-  generatedAt: '2026-10-18T23:00:01Z', warnings: [], rows: [{product: 'P1', machine: 'M1', firstSample: 1, inline: 5, finishedGoods: 2, firstSampleDetails: [{id: 'sample:1', number: 'WQC1', timestamp: '2026-10-18T12:00:00Z', username: null, displayName: null, result: 'REGISTERED', workOrderNumber: 'WO1'}], inlineDetails: Array.from({length: 5}, (_, i) => ({id: 'request:' + i, number: 'QC' + i, timestamp: '2026-10-18T12:00:00Z', username: 'LYDIA', displayName: 'Lydia Solis', result: 'PASS', workOrderNumber: 'WO1'}))}],
+  generatedAt: '2026-10-18T23:00:01Z', warnings: [], rows: [{product: 'P1', machine: 'M1', firstSample: 1, inline: 5, finishedGoods: 2, finishedGoodsDetails: ['L1','L2'].map(lpn => ({id: 'pallet:7:' + lpn, number: 'QC7', lpn, timestamp: '2026-10-18T12:00:00Z', username: 'LYDIA', displayName: 'Lydia Solis', result: 'PASS', workOrderNumber: ''})), firstSampleDetails: [{id: 'sample:1', number: 'WQC1', timestamp: '2026-10-18T12:00:00Z', username: null, displayName: null, result: 'REGISTERED', workOrderNumber: 'WO1'}], inlineDetails: Array.from({length: 5}, (_, i) => ({id: 'request:' + i, number: 'QC' + i, timestamp: '2026-10-18T12:00:00Z', username: 'LYDIA', displayName: 'Lydia Solis', result: 'PASS', workOrderNumber: 'WO1'}))}],
   totals: {machines: 1, firstSample: 1, inline: 5, finishedGoods: 2, producedPallets: 4, inspectedProducedPallets: 2, inspectionRate: .5}});
 const validate = value => model.validateShiftReport(value, 1, '2026-10-18', '2');
 assert.equal(validate(sample()).totals.inspectionRate, .5);
@@ -22,7 +22,7 @@ for (const change of [
   value => value.rows[0].firstSample = -1, value => value.totals.inline = 4,
   value => value.totals.inspectionRate = 2, value => value.totals.machines = 0,
   value => value.rows.push({...value.rows[0]}), value => value.snapshotId = '',
-  value => value.rows[0].inlineDetails.pop(), value => value.rows[0].firstSampleDetails[0].displayName = 'Guessed name',
+  value => value.rows[0].finishedGoodsDetails.pop(), value => value.rows[0].inlineDetails.pop(), value => value.rows[0].firstSampleDetails[0].displayName = 'Guessed name',
   value => value.rows[0].inlineDetails[1].id = 'request:0', value => value.rows[0].inlineDetails[0].timestamp = '2026-10-19T12:00:00Z',
   value => delete value.totals.producedPallets, value => value.warnings = [null]
 ]) { const value = sample(); change(value); assert.throws(() => validate(value)); }
@@ -33,7 +33,7 @@ const api = {calls: [], get(url, params) {const subject = new Subject(); this.ca
 const raw = {calls: [], post(url, body) {const subject = new Subject(); this.calls.push({url, body, subject}); return subject;}};
 const warehouse = {current: {id: 1, companyId: 8, timeZone: 'America/Chicago'}, getCurrentWarehouse() {return this.current;}};
 const saves = [];
-const injectable = {api, raw, warehouse, i18n: {fanyi: key => key, currentLang: 'en-US'}, title: {setTitle() {}}};
+const injectable = {families: {loadItemFamilies: () => require("rxjs").of([])}, api, raw, warehouse, i18n: {fanyi: key => key, currentLang: 'en-US'}, title: {setTitle() {}}};
 const component = load('src/app/routes/qc/shift-report/shift-report.component.ts', name => {
   if (name === '@angular/core') return {Component: () => cls => cls, inject: token => injectable[token]};
   if (name === '@angular/common/http') return {HttpClient: 'raw'};
@@ -41,6 +41,7 @@ const component = load('src/app/routes/qc/shift-report/shift-report.component.ts
   if (name === '@core') return {};
   if (name === 'rxjs') return require('rxjs');
   if (name === 'file-saver') return {saveAs: (...args) => saves.push(args)};
+  if (name.endsWith('item-family.service')) return {ItemFamilyService: 'families'};
   if (name.endsWith('warehouse.service')) return {WarehouseService: 'warehouse'};
   if (name === './shift-report.model') return model;
   throw Error(`Unexpected import ${name}`);
@@ -60,6 +61,8 @@ assert.equal(page.people(page.report.rows[0].inlineDetails)[0], 'Lydia Solis (5)
 assert.equal(page.people(page.report.rows[0].firstSampleDetails)[0], 'qc-shift.not-recorded (1)');
 page.toggleDetails(page.report.rows[0], 'inline'); assert.equal(page.selectedRow, page.report.rows[0]);
 page.toggleDetails(page.report.rows[0], 'inline'); assert.equal(page.selectedRow, undefined);
+page.toggleDetails(page.report.rows[0], 'finishedGoods'); assert.equal(page.selectedKind, 'finishedGoods');
+assert.equal(page.people(page.selectedRow.finishedGoodsDetails)[0], 'Lydia Solis (2)');
 page.toggleDetails(page.report.rows[0], 'firstSample'); assert.equal(page.selectedKind, 'firstSample');
 page.export(); assert.equal(raw.calls[0].body.snapshotId, 'saved-result');
 assert.equal(Object.keys(raw.calls[0].body).sort().join(','), 'companyId,snapshotId,warehouseId');

@@ -2,6 +2,9 @@
   "app/core/i18n/web-label-overrides.ts",
   "app/routes/auth/user/user.component.html",
   "app/routes/auth/user/user.component.ts",
+  "app/routes/inventory/preprinted-lpns/preprinted-lpns.component.html",
+  "app/routes/inventory/preprinted-lpns/preprinted-lpns.component.less",
+  "app/routes/inventory/preprinted-lpns/preprinted-lpns.component.ts",
   "app/routes/outbound/allocation-configuration/allocation-configuration.component.html",
   "app/routes/outbound/allocation-configuration/allocation-configuration.component.ts",
   "app/routes/outbound/order-maintenance/order-maintenance.component.html",
@@ -12,6 +15,9 @@
   "app/routes/outbound/services/order.service.ts",
   "app/routes/outbound/shipment/shipment.component.html",
   "app/routes/outbound/shipment/shipment.component.ts",
+  "app/routes/qc/shift-report/shift-report.component.html",
+  "app/routes/qc/shift-report/shift-report.component.ts",
+  "app/routes/qc/shift-report/shift-report.model.ts",
   "app/routes/work-order/work-order-maintenance/work-order-maintenance.component.html",
   "app/routes/work-order/work-order-maintenance/work-order-maintenance.component.ts"
 ]

@@ -37,9 +37,9 @@ export class QcShiftReportComponent implements OnDestroy, OnInit {
   exporting = false;
   exportFormat: 'xlsx' | 'pdf' = 'xlsx';
   error = '';
-  readonly inspectionKinds: ('firstSample' | 'inline')[] = ['firstSample', 'inline'];
+  readonly inspectionKinds: ('firstSample' | 'inline' | 'finishedGoods')[] = ['firstSample', 'inline', 'finishedGoods'];
   selectedRow?: QcShiftRow;
-  selectedKind: 'firstSample' | 'inline' = 'inline';
+  selectedKind: 'firstSample' | 'inline' | 'finishedGoods' = 'inline';
   private version = 0;
   private query?: Subscription;
   private download?: Subscription;
@@ -123,7 +123,7 @@ export class QcShiftReportComponent implements OnDestroy, OnInit {
     }
     return [...groups.values()].map(p => `${p.name} (${p.count})`);
   }
-  toggleDetails(row: QcShiftRow, kind: 'firstSample' | 'inline'): void {
+  toggleDetails(row: QcShiftRow, kind: 'firstSample' | 'inline' | 'finishedGoods'): void {
     if (!this.current || !row[kind] || !this.report?.rows.includes(row)) return;
     this.selectedRow = this.selectedRow === row && this.selectedKind === kind ? undefined : row;
     this.selectedKind = kind;

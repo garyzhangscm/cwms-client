@@ -61,23 +61,23 @@
                 <td class="number inspection-cell">
                   @if (row[kind]) {
                     <button class="inspection-count" type="button" (click)="toggleDetails(row, kind)"
-                      [attr.aria-expanded]="selectedRow === row && selectedKind === kind" [attr.aria-label]="t('view-details') + ': ' + row.product + ' / ' + row.machine + ' / ' + t(kind === 'firstSample' ? 'first' : 'inline')">{{ row[kind] }}</button>
-                    @for (person of people(kind === 'firstSample' ? row.firstSampleDetails : row.inlineDetails); track $index) { <span class="inspector-name">{{ person }}</span> }
+                      [attr.aria-expanded]="selectedRow === row && selectedKind === kind" [attr.aria-label]="t('view-details') + ': ' + row.product + ' / ' + row.machine + ' / ' + t(kind === 'firstSample' ? 'first' : kind === 'finishedGoods' ? 'finished' : 'inline')">{{ row[kind] }}</button>
+                    @for (person of people(kind === 'finishedGoods' ? row.finishedGoodsDetails : kind === 'firstSample' ? row.firstSampleDetails : row.inlineDetails); track $index) { <span class="inspector-name">{{ person }}</span> }
                   } @else { 0 }
                 </td>
               }
-              <td class="number">{{ row.finishedGoods }}</td></tr>
+              </tr>
             @if (selectedRow === row) {
               <tr class="inspection-detail-row"><td colspan="5">
                 <section class="inspection-details" [attr.aria-label]="t('view-details')">
-                  <div class="detail-heading"><strong>{{ row.product }} · {{ row.machine }} · {{ t(selectedKind === 'firstSample' ? 'first' : 'inline') }}</strong>
+                  <div class="detail-heading"><strong>{{ row.product }} · {{ row.machine }} · {{ t(selectedKind === 'firstSample' ? 'first' : selectedKind === 'finishedGoods' ? 'finished' : 'inline') }}</strong>
                     <button nz-button nzSize="small" type="button" (click)="selectedRow = undefined">{{ t('close-details') }}</button></div>
                   @if (selectedKind === 'firstSample') { <p class="help">{{ t('registrant-note') }}</p> }
                   <table class="detail-table"><thead><tr><th>{{ t('record') }}</th><th>{{ t('time') }}</th><th>{{ t(selectedKind === 'firstSample' ? 'registered-by' : 'inspector') }}</th><th>{{ t('result') }}</th></tr></thead>
-                    <tbody>@for (entry of (selectedKind === 'firstSample' ? row.firstSampleDetails : row.inlineDetails); track entry.id) {
+                    <tbody>@for (entry of (selectedKind === 'finishedGoods' ? row.finishedGoodsDetails : selectedKind === 'firstSample' ? row.firstSampleDetails : row.inlineDetails); track entry.id) {
                       <tr><td>
-                        @if (selectedKind === 'firstSample' || entry.id.startsWith('request:')) {
-                          <a [routerLink]="['/qc/result']" [queryParams]="selectedKind === 'firstSample' ? {workOrderQCSampleNumber: entry.number, reportWarehouseId: report.warehouseId} : {number: entry.number, reportWarehouseId: report.warehouseId}" target="_blank" rel="noopener">{{ entry.number }} ↗</a>
+                        @if (selectedKind === 'firstSample' || selectedKind === 'finishedGoods' || entry.id.startsWith('request:')) {
+                          <a [routerLink]="['/qc/result']" [queryParams]="selectedKind === 'firstSample' ? {workOrderQCSampleNumber: entry.number, reportWarehouseId: report.warehouseId} : {number: entry.number, reportWarehouseId: report.warehouseId}" target="_blank" rel="noopener">{{ entry.number }} ↗</a> @if (entry.lpn) { <span> · {{ entry.lpn }}</span> }
                         } @else { {{ entry.number }} }
                         <small>{{ entry.workOrderNumber }}</small></td><td>{{ inspectionTime(entry) }}</td>
                         <td>{{ personName(entry) }}@if (entry.username && entry.displayName !== entry.username) { <small>{{ entry.username }}</small> }</td>
